@@ -6,7 +6,6 @@ export default function KioskPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [viewMode, setViewMode] = useState<'scanner' | 'result'>('scanner');
   const [ticketCodeInput, setTicketCodeInput] = useState('SAL/26/10/031763');
-  const [activeTicketCode, setActiveTicketCode] = useState('SAL/26/10/031763');
   const [autoResetSeconds, setAutoResetSeconds] = useState(10);
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [isRedeemed, setIsRedeemed] = useState(false);
@@ -85,7 +84,6 @@ export default function KioskPage() {
 
     const finalCode = (rawCode && rawCode.trim().length > 0) ? rawCode.trim() : 'SAL/26/10/031763';
     setTicketCodeInput(finalCode);
-    setActiveTicketCode(finalCode);
     setIsRedeemed(false);
 
     playScanChime('scan');
@@ -132,24 +130,19 @@ export default function KioskPage() {
           }`} 
           src="https://lh3.googleusercontent.com/aida-public/AB6AXuCe8Gt2IpdQf0anguvPZZV0YXe640878XtG3YHkC1vcflg0UC8zOlMF_9kk3gphyCmIaNPYE4jRoMsIC4oS8iCQlmdVgj9sy950tvAsZJwZ-VtXBDsFF55VhWvO_Mjjwc8bA6EFyyc5Db6SsMHgM0WzUoAlLGROhcbJYZpdOYIGdzz7hpah9u8Htwr4pP5zHcySAlGb7aw8j3QqhIhAaeQMj9S7XAznt2FqGzP-83A"
         />
-        <div className={`absolute inset-0 transition-colors duration-500 ${isDarkMode ? 'bg-gradient-to-b from-[#081726]/85 via-[#061e1b]/75 to-[#081726]/95 mix-blend-multiply' : 'bg-white/30'}`}></div>
+        <div className={`absolute inset-0 transition-colors duration-500 bg-gradient-to-b ${isDarkMode ? 'from-[#081726]/85 via-[#061e1b]/75 to-[#081726]/95 mix-blend-multiply' : 'from-white/30 to-white/30'}`}></div>
       </div>
 
       {/* TOP SYSTEM BAR */}
-      <aside className={`relative z-25 w-full max-w-2xl mx-auto flex items-center justify-between px-3.5 py-1 rounded-xl border shadow-md text-xs backdrop-blur-md shrink-0 ${
+      <aside className={`relative z-25 w-full max-w-4xl mx-auto flex items-center justify-between px-3.5 py-1 rounded-xl border shadow-md text-xs backdrop-blur-md shrink-0 ${
         isDarkMode ? 'bg-slate-900/90 border-slate-700 text-slate-300' : 'bg-white/60 border-white/80 text-slate-700'
       }`}>
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-          <span className="font-bold tracking-wider uppercase text-[9px]">KIOSK TURNSTILE ONLINE</span>
-          <span className="opacity-40">•</span>
-          <span className="font-medium text-[9px]">Gate-01 • {currentTime || '10:04:06'} WIB</span>
+          <span className="font-bold tracking-wider uppercase text-[9px]">LOKASCAN | Saloka Park Tuntang,Semarang</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="px-2.5 py-0.5 rounded-full bg-emerald-100/90 border border-emerald-200/65 shadow-xs flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span className="text-[9px] font-bold text-emerald-800 tracking-wide">Scanner Siap / Online</span>
-          </div>
+          <span className="font-medium text-[9px] opacity-80">{currentTime || '10:04:06'} WIB</span>
           <button
             type="button"
             onClick={() => setIsDarkMode(!isDarkMode)}
@@ -163,127 +156,156 @@ export default function KioskPage() {
       </aside>
 
       {/* MAIN CONTAINER */}
-      <main className="relative z-20 w-full max-w-2xl mx-auto flex-1 flex flex-col items-center justify-center my-1 overflow-hidden">
+      <main className="relative z-20 w-full max-w-4xl mx-auto flex-1 flex flex-col items-center justify-center my-1 overflow-hidden">
         
         {/* STATE 1: SCANNER VIEW */}
         {viewMode === 'scanner' && (
-          <div className="w-full rounded-2xl shadow-2xl overflow-hidden border border-white/80 text-slate-900 transition-all duration-500">
+          <div className="w-full rounded-3xl shadow-2xl overflow-hidden border border-white/80 text-slate-900 transition-all duration-500">
             
-            {/* 1. HEADER SECTION (BACKGROUND PUTIH SOLID) */}
-            <header className="bg-white px-4 py-2.5 border-b border-slate-200 flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center border border-emerald-200 bg-emerald-50 shadow-xs shrink-0 p-0.5">
-                <img 
-                  src="/rian_loka_pose5.png" 
-                  alt="Logo Rian Loka" 
-                  className="w-full h-full object-contain"
-                  onError={(e) => {
-                    (e.currentTarget as HTMLImageElement).src = 'https://lh3.googleusercontent.com/aida-public/AB6AXuBYZ8P3bTHn8oEIZlSxJ12vUYddyXogo-Hn4AeMTrjYl914i7MeBQiTuSMb3lDUvP1IUmmvhofU1nfBPCyF0LWgeC1Egf53obcQXFpdgA_LdALx7WBlVP_OhcDMnUTXzd_YfoJo3bvPpB22Od4UprvZbx0t4f6PQqDWftHOeu8gaOr0HAnaaBZYgrYw3VewkgQ6zGudMcr59JAYA6rpeUE-7xcWMOWWY8GS4HbZs7g';
-                  }}
-                />
+            {/* 1. HEADER SECTION */}
+            <header className="bg-white px-4 py-2 sm:px-5 border-b border-slate-200 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center border border-emerald-200 bg-emerald-50 shadow-xs shrink-0 p-0.5">
+                  <img 
+                    src="/saloka.png" 
+                    alt="Logo Saloka" 
+                    className="w-full h-full object-contain"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLImageElement).src = 'https://lh3.googleusercontent.com/aida-public/AB6AXuBYZ8P3bTHn8oEIZlSxJ12vUYddyXogo-Hn4AeMTrjYl914i7MeBQiTuSMb3lDUvP1IUmmvhofU1nfBPCyF0LWgeC1Egf53obcQXFpdgA_LdALx7WBlVP_OhcDMnUTXzd_YfoJo3bvPpB22Od4UprvZbx0t4f6PQqDWftHOeu8gaOr0HAnaaBZYgrYw3VewkgQ6zGudMcr59JAYA6rpeUE-7xcWMOWWY8GS4HbZs7g';
+                    }}
+                  />
+                </div>
+
+                <div className="flex flex-col justify-center leading-none">
+                  <span style={{ fontSize: '11px', color: '#065f46' }} className="font-extrabold tracking-wider uppercase">
+                    SALOKA THEME PARK
+                  </span>
+                  <span style={{ fontSize: '11px', color: '#000000', marginTop: '1px' }} className="font-black tracking-tight uppercase">
+                    CHECK TICKET MU
+                  </span>
+                </div>
               </div>
 
-              <div className="flex flex-col justify-center leading-none">
-                <span style={{ fontSize: '8.5px', color: '#065f46' }} className="font-extrabold tracking-wider uppercase">
-                  SALOKA THEME PARK
-                </span>
-                <span style={{ fontSize: '11px', color: '#000000', marginTop: '1px' }} className="font-black tracking-tight uppercase">
-                  CHECK TICKET MU
-                </span>
+              <div className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 shadow-2xs flex items-center gap-1.5 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="text-[9px] font-bold text-emerald-800 tracking-wide">Scanner Siap / Online</span>
               </div>
             </header>
 
-            {/* 2. BODY SECTION (BACKGROUND TRANSPARAN / FROSTED) */}
-            <div className={`px-4 py-3 flex flex-col gap-2 transition-all duration-500 ${
+            {/* 2. BODY SECTION */}
+            <div className={`p-3 sm:p-4 flex flex-col justify-between transition-all duration-500 ${
               isDarkMode ? 'bg-white' : 'bg-white/40 backdrop-blur-md'
             }`}>
               
-              {/* Baris 1: Kotak Scanner Optik */}
-              <div className="flex flex-col items-center">
-                <div className={`relative w-64 h-32 sm:h-36 rounded-2xl p-3 shadow-inner border flex flex-col items-center justify-center overflow-visible ${
-                  isDarkMode ? 'bg-slate-50 border-slate-200' : 'bg-emerald-50/40 border-emerald-200/60'
-                }`}>
-                  <div className="absolute top-2 left-2 w-3.5 h-3.5 border-t-[2.5px] border-l-[2.5px] border-[#009753] rounded-tl-sm pointer-events-none"></div>
-                  <div className="absolute top-2 right-2 w-3.5 h-3.5 border-t-[2.5px] border-r-[2.5px] border-[#009753] rounded-tr-sm pointer-events-none"></div>
-                  <div className="absolute bottom-2 left-2 w-3.5 h-3.5 border-b-[2.5px] border-l-[2.5px] border-[#009753] rounded-bl-sm pointer-events-none"></div>
-                  <div className="absolute bottom-2 right-2 w-3.5 h-3.5 border-b-[2.5px] border-r-[2.5px] border-[#009753] rounded-br-sm pointer-events-none"></div>
+              {/* Dummy Status Banner (Transparan) untuk menyamakan tinggi persis dengan Banner Status di Result */}
+              <section className="px-3.5 py-2 rounded-xl text-white opacity-0 pointer-events-none mb-1.5 shrink-0">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-xl font-black text-base shrink-0">✓</div>
+                  <div>
+                    <div className="text-[7.5px] uppercase font-bold">STATUS SCAN TIKET</div>
+                    <h2 className="text-sm font-black uppercase">BELUM DIGUNAKAN</h2>
+                  </div>
+                </div>
+              </section>
 
-                  {isProcessing && (
-                    <div className="absolute inset-0 bg-emerald-700/30 backdrop-blur-[2px] z-30 flex items-center justify-center rounded-2xl">
-                      <span className="text-[9.5px] font-black uppercase text-white bg-emerald-950 px-2.5 py-1 rounded-full animate-pulse">
-                        MEMVERIFIKASI...
+              {/* Konten Utama Scanner (Lebar Dibatasi dengan max-w-lg agar tidak kelebaran) */}
+              <div className="flex-1 flex flex-col justify-center items-center my-0.5 space-y-2">
+                
+                {/* Kotak Scanner Optik */}
+                <div className="flex flex-col items-center w-full max-w-lg">
+                  <div className={`relative w-full h-20 sm:h-44 rounded-2xl p-2.5 shadow-inner border flex flex-col items-center justify-center overflow-visible ${
+                    isDarkMode ? 'bg-slate-50 border-slate-200' : 'bg-emerald-50/40 border-emerald-200/60'
+                  }`}>
+                    <div className="absolute top-2 left-2 w-3.5 h-3.5 border-t-[2.5px] border-l-[2.5px] border-[#009753] rounded-tl-sm pointer-events-none"></div>
+                    <div className="absolute top-2 right-2 w-3.5 h-3.5 border-t-[2.5px] border-r-[2.5px] border-[#009753] rounded-tr-sm pointer-events-none"></div>
+                    <div className="absolute bottom-2 left-2 w-3.5 h-3.5 border-b-[2.5px] border-l-[2.5px] border-[#009753] rounded-bl-sm pointer-events-none"></div>
+                    <div className="absolute bottom-2 right-2 w-3.5 h-3.5 border-b-[2.5px] border-r-[2.5px] border-[#009753] rounded-br-sm pointer-events-none"></div>
+
+                    {isProcessing && (
+                      <div className="absolute inset-0 bg-emerald-700/30 backdrop-blur-[2px] z-30 flex items-center justify-center rounded-2xl">
+                        <span className="text-[9.5px] font-black uppercase text-white bg-emerald-950 px-2.5 py-1 rounded-full animate-pulse">
+                          MEMVERIFIKASI...
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="relative z-10 flex flex-col items-center">
+                      <div className="w-7 h-7 rounded-lg border border-emerald-200 bg-white/90 shadow-xs mb-1 overflow-hidden flex items-center justify-center text-emerald-600">
+                        <QrCode className="w-4.5 h-4.5" />
+                      </div>
+                      <span className="text-[7.5px] font-extrabold tracking-wider uppercase px-2 py-0.5 rounded-full border bg-emerald-100/90 text-emerald-800 border-emerald-200">
+                        SENSOR SCANNER OPTIK AKTIF
                       </span>
                     </div>
-                  )}
+                  </div>
 
-                  <div className="relative z-10 flex flex-col items-center">
-                    <div className="w-9 h-9 rounded-xl border border-emerald-200 bg-white/90 shadow-xs mb-1.5 overflow-hidden flex items-center justify-center text-emerald-600">
-                      <QrCode className="w-5.5 h-5.5" />
-                    </div>
-                    <span className="text-[8.5px] font-extrabold tracking-wider uppercase px-2.5 py-0.5 rounded-full border bg-emerald-100/90 text-emerald-800 border-emerald-200">
-                      SENSOR SCANNER OPTIK AKTIF
+                  <div className="mt-1.5 text-center">
+                    <h2 style={{ color: '#000000', fontSize: '13.5px' }} className="font-bold tracking-wide uppercase">
+                      ARAHKAN BARCODE / QR CODE TIKET
+                    </h2>
+                  </div>
+                </div>
+
+                {/* Form Input Kode Tiket */}
+                <div className="w-full max-w-lg">
+                  <form 
+                    className="relative flex items-center" 
+                    onSubmit={(e) => { e.preventDefault(); triggerScanSuccess(ticketCodeInput); }}
+                  >
+                    <input 
+                      type="text" 
+                      value={ticketCodeInput}
+                      onChange={(e) => setTicketCodeInput(e.target.value)}
+                      style={{ color: '#000000' }}
+                      className={`w-full pl-3 pr-24 py-1.5 border border-slate-300 rounded-xl text-[11px] font-semibold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#009753] placeholder-slate-400 shadow-xs ${
+                        isDarkMode ? 'bg-white' : 'bg-white/80'
+                      }`}
+                      placeholder="KODE TIKET..."
+                    />
+                    <button 
+                      type="submit" 
+                      className="absolute right-1 px-3.5 py-1 bg-[#009753] hover:bg-[#007f46] text-white rounded-lg text-[10px] font-extrabold cursor-pointer"
+                    >
+                      Cek Tiket
+                    </button>
+                  </form>
+                </div>
+
+                {/* Panduan Pengecekan */}
+                <div className={`w-full max-w-lg border rounded-xl p-2 shadow-xs ${
+                  isDarkMode ? 'bg-slate-50 border-slate-200' : 'bg-white/50 border-slate-200/60'
+                }`}>
+                  <div className="flex items-center gap-1.5 mb-1 pb-1 border-b border-slate-200/60">
+                    <span className="w-3 h-3 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[8px] font-bold">
+                      <HelpCircle className="w-2 h-2" />
+                    </span>
+                    <span className="text-[8px] font-black uppercase tracking-wider text-emerald-900">
+                      PANDUAN PENGECEKAN
                     </span>
                   </div>
+
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
+                      <p className="text-[8px] font-extrabold text-emerald-900">1. Siapkan Tiket</p>
+                      <p className="text-[7px] leading-tight mt-0.2 text-slate-700">E-tiket HP atau fisik Saloka</p>
+                    </div>
+                    <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
+                      <p className="text-[8px] font-extrabold text-emerald-900">2. Dekatkan Kode</p>
+                      <p className="text-[7px] leading-tight mt-0.2 text-slate-700">Posisikan ke kaca scanner optik</p>
+                    </div>
+                    <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
+                      <p className="text-[8px] font-extrabold text-emerald-900">3. Lihat Hasil</p>
+                      <p className="text-[7px] leading-tight mt-0.2 text-slate-700">Nama & status gate langsung terbuka</p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="mt-1.5 text-center">
-                  <h2 style={{ color: '#000000' }} className="text-[10px] sm:text-xs font-black tracking-wide uppercase">
-    ARAHKAN BARCODE / QR CODE TIKET
-  </h2>
-                </div>
               </div>
 
-              {/* Baris 2: Form Input Kode Tiket */}
-              <div className="w-full">
-                <form 
-                  className="relative flex items-center" 
-                  onSubmit={(e) => { e.preventDefault(); triggerScanSuccess(ticketCodeInput); }}
-                >
-                  <input 
-                    type="text" 
-                    value={ticketCodeInput}
-                    onChange={(e) => setTicketCodeInput(e.target.value)}
-                    style={{ color: '#000000' }}
-                    className={`w-full pl-3 pr-24 py-1.5 border border-slate-300 rounded-xl text-[11px] font-semibold uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-[#009753] placeholder-slate-400 shadow-xs ${
-                      isDarkMode ? 'bg-white' : 'bg-white/80'
-                    }`}
-                    placeholder="KODE TIKET..."
-                  />
-                  <button 
-                    type="submit" 
-                    className="absolute right-1 px-3.5 py-1 bg-[#009753] hover:bg-[#007f46] text-white rounded-lg text-[10px] font-extrabold cursor-pointer"
-                  >
-                    Cek Tiket
-                  </button>
-                </form>
-              </div>
-
-              {/* Baris 3: Panduan Pengecekan */}
-              <div className={`border rounded-xl p-2 shadow-xs ${
-                isDarkMode ? 'bg-slate-50 border-slate-200' : 'bg-white/50 border-slate-200/60'
-              }`}>
-                <div className="flex items-center gap-1.5 mb-1.5 pb-1 border-b border-slate-200/60">
-                  <span className="w-3 h-3 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[8px] font-bold">
-                    <HelpCircle className="w-2 h-2" />
-                  </span>
-                  <span className="text-[8.5px] font-black uppercase tracking-wider text-emerald-900">
-                    PANDUAN PENGECEKAN
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-3 gap-2">
-                  <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
-                    <p className="text-[8.5px] font-extrabold text-emerald-900">1. Siapkan Tiket</p>
-                    <p className="text-[7.5px] leading-tight mt-0.5 text-slate-700">E-tiket HP atau fisik Saloka</p>
-                  </div>
-                  <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
-                    <p className="text-[8.5px] font-extrabold text-emerald-900">2. Dekatkan Kode</p>
-                    <p className="text-[7.5px] leading-tight mt-0.5 text-slate-700">Posisikan ke kaca scanner optik</p>
-                  </div>
-                  <div className={`border border-slate-200 rounded-lg p-1.5 shadow-2xs ${isDarkMode ? 'bg-white' : 'bg-white/80'}`}>
-                    <p className="text-[8.5px] font-extrabold text-emerald-900">3. Lihat Hasil</p>
-                    <p className="text-[7.5px] leading-tight mt-0.5 text-slate-700">Nama & status gate langsung terbuka</p>
-                  </div>
-                </div>
+              {/* Dummy Action Buttons Row (Transparan) untuk menyamakan tinggi tombol bawah */}
+              <div className="mt-1.5 pt-1 border-t border-slate-200 flex items-center justify-between opacity-0 pointer-events-none shrink-0">
+                <button className="px-3 py-1 rounded-xl text-white font-black text-[10px]">Buka Gate Turnstile</button>
+                <button className="px-3 py-1 rounded-xl text-white font-bold text-[10px]">Selesai</button>
               </div>
 
             </div>
@@ -294,13 +316,12 @@ export default function KioskPage() {
         {viewMode === 'result' && (
           <div className="w-full rounded-3xl shadow-2xl overflow-hidden border border-white/80 text-slate-900 transition-all duration-500">
             
-            {/* Header Result (Background Putih Solid) */}
             <header className="bg-white px-4 py-2.5 sm:px-5 border-b border-slate-200 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <div className="w-7 h-7 rounded-lg overflow-hidden flex items-center justify-center border border-emerald-200 bg-emerald-50 shadow-xs shrink-0 p-0.5">
                   <img 
-                    src="/rian_loka_pose5.png" 
-                    alt="Logo Rian Loka" 
+                    src="/saloka.png" 
+                    alt="Logo Saloka" 
                     className="w-full h-full object-contain"
                     onError={(e) => {
                       (e.currentTarget as HTMLImageElement).src = 'https://lh3.googleusercontent.com/aida-public/AB6AXuBYZ8P3bTHn8oEIZlSxJ12vUYddyXogo-Hn4AeMTrjYl914i7MeBQiTuSMb3lDUvP1IUmmvhofU1nfBPCyF0LWgeC1Egf53obcQXFpdgA_LdALx7WBlVP_OhcDMnUTXzd_YfoJo3bvPpB22Od4UprvZbx0t4f6PQqDWftHOeu8gaOr0HAnaaBZYgrYw3VewkgQ6zGudMcr59JAYA6rpeUE-7xcWMOWWY8GS4HbZs7g';
@@ -308,33 +329,26 @@ export default function KioskPage() {
                   />
                 </div>
                 <div className="flex flex-col justify-center leading-none">
-                  <span style={{ fontSize: '8.5px', color: '#065f46' }} className="font-extrabold tracking-wider uppercase">
+                  <span style={{ fontSize: '12px', color: '#065f46' }} className="font-extrabold tracking-wider uppercase">
                     SALOKA THEME PARK
                   </span>
-                  <span style={{ fontSize: '11px', color: '#000000', marginTop: '1px' }} className="font-black tracking-tight uppercase">
+                  <span style={{ fontSize: '12px', color: '#000000', marginTop: '1px' }} className="font-black tracking-tight uppercase">
                     TIKET MU
                   </span>
                 </div>
               </div>
 
-              <div className="flex items-center gap-2 border border-slate-200 bg-slate-50/90 rounded-xl px-3 py-1 shadow-2xs">
-                <div>
-                  <p className="text-[7.5px] font-bold uppercase leading-none text-slate-600">NOMOR BARCODE / TIKET</p>
-                  <p className="text-[10.5px] font-extrabold font-mono text-slate-900 mt-0.5">{activeTicketCode}</p>
-                </div>
-                <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-[#daf7e6] text-[#008949] flex items-center gap-1 shrink-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#008949]"></span> 1 Tiket Siap Masuk
-                </span>
+              <div className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 shadow-2xs flex items-center gap-1.5 shrink-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span className="text-[9px] font-bold text-emerald-800 tracking-wide">Scanner Siap / Online</span>
               </div>
             </header>
 
-            {/* Body Result (Background Transparan / Frosted) */}
-            <div className={`p-4 sm:p-5 transition-all duration-500 ${
+            <div className={`p-4 sm:p-5 flex flex-col justify-between transition-all duration-500 ${
               isDarkMode ? 'bg-white' : 'bg-white/40 backdrop-blur-md'
             }`}>
               
-              {/* Hero Status Banner */}
-              <section className={`px-3.5 py-2.5 rounded-xl text-white flex items-center justify-between shadow-md ${isRedeemed ? 'bg-red-600' : 'bg-[#009753]'}`}>
+              <section className={`px-3.5 py-2.5 rounded-xl text-white flex items-center justify-between shadow-md shrink-0 ${isRedeemed ? 'bg-red-600' : 'bg-[#009753]'}`}>
                 <div className="flex items-center gap-3">
                   <div className="w-9 h-9 rounded-xl bg-white shadow-sm flex items-center justify-center text-[#009753] font-black text-lg shrink-0">
                     {isRedeemed ? '✕' : '✓'}
@@ -347,15 +361,13 @@ export default function KioskPage() {
                 </div>
               </section>
 
-              {/* 3 Columns Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-2.5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 mt-2.5 flex-1">
                 
                 {/* KOLOM 1 */}
-                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
+                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between text-left ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
                   <div>
                     <div className="flex justify-between items-center text-[9px] font-bold uppercase pb-1 border-b border-slate-200 text-slate-500">
                       <span>1. PEMILIK & PEMESAN TIKET</span>
-                      <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[8px] font-extrabold">PELANGGAN</span>
                     </div>
                     <div className="mt-1.5 space-y-1">
                       <div>
@@ -379,11 +391,10 @@ export default function KioskPage() {
                 </div>
 
                 {/* KOLOM 2 */}
-                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
+                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between text-left ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
                   <div>
                     <div className="flex justify-between items-center text-[9px] font-bold uppercase pb-1 border-b border-slate-200 text-slate-500">
                       <span>2. PRODUK & JADWAL KUNJUNGAN</span>
-                      <span className="px-1.5 py-0.2 rounded-full bg-emerald-100 text-emerald-800 text-[8px] font-extrabold">1 TIKET AKTIF</span>
                     </div>
                     <div className="mt-1.5 space-y-1">
                       <div>
@@ -406,11 +417,10 @@ export default function KioskPage() {
                 </div>
 
                 {/* KOLOM 3 */}
-                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
+                <div className={`rounded-xl p-2.5 border border-slate-200 flex flex-col justify-between text-left ${isDarkMode ? 'bg-slate-50' : 'bg-white/80'}`}>
                   <div>
                     <div className="flex justify-between items-center text-[9px] font-bold uppercase pb-1 border-b border-slate-200 text-slate-500">
                       <span>3. KODE BOOKING & RINCIAN</span>
-                      <span className="px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-800 text-[8px] font-extrabold">KIOSK</span>
                     </div>
                     <div className="mt-1.5 space-y-1.5">
                       <div>
@@ -436,7 +446,7 @@ export default function KioskPage() {
               </div>
 
               {/* Action Buttons Row */}
-              <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between">
+              <div className="mt-2.5 pt-2 border-t border-slate-200 flex items-center justify-between shrink-0">
                 <button 
                   onClick={toggleRedeemStatus}
                   className={`px-3 py-1.5 rounded-xl text-white font-black text-[10.5px] shadow-sm cursor-pointer transition-all ${
@@ -461,13 +471,13 @@ export default function KioskPage() {
       </main>
 
       {/* FOOTER KIOSK GUIDE BAR COMPACT */}
-      <footer className="relative z-25 w-full max-w-2xl mx-auto bg-[#081829] border border-slate-700 rounded-xl px-3 py-1 shadow-lg flex items-center justify-between text-white text-xs shrink-0">
+      <footer className="relative z-25 w-full max-w-4xl mx-auto bg-[#081829] border border-slate-700 rounded-xl px-3 py-1 shadow-lg flex items-center justify-between text-white text-xs shrink-0">
         <div className="flex items-center gap-2">
           <div className="w-4.5 h-4.5 rounded-md bg-emerald-950 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold shrink-0 text-[8.5px]">
             i
           </div>
           <div className="flex-1 leading-tight">
-            <p className="font-bold text-[9px]">
+            <p className="font-bold text-[8px]">
               Arahkan barcode tiket Anda ke scanner di bawah layar untuk memeriksa tiket lainnya.
             </p>
             <p className="text-[8px] text-emerald-400">
