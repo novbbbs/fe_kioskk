@@ -1,9 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
-import { QrCode, HelpCircle } from 'lucide-react';
+import { QrCode, HelpCircle, AlertTriangle, SearchX } from 'lucide-react';
 
 interface TicketDetail {
   code: string;
+  is_valid?: boolean;
   is_redeem: boolean | number;
+  redeemedAt?: string;
   customerName?: string;
   customerWhatsapp?: string;
   invoiceNumber?: string;
@@ -22,7 +24,9 @@ interface TicketDetail {
 
 const DEFAULT_TICKET_DATA: TicketDetail = {
   code: '',
+  is_valid: true,
   is_redeem: false,
+  redeemedAt: '31/10/2026 09:42:15 WIB',
   customerName: 'Fafa',
   customerWhatsapp: '088806650914',
   invoiceNumber: 'SAL/5008/10/IGS26/SALE',
@@ -49,8 +53,9 @@ export default function KioskPage() {
 
   const ticketCodeInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Status sudah digunakan otomatis dibaca dari is_redeem
-  const isRedeemed = Boolean(ticketDetail.is_redeem);
+  // Status tiket: Tidak Valid (salah/tidak ada), Sudah Digunakan, atau Valid
+  const isInvalid = ticketDetail.is_valid === false;
+  const isRedeemed = !isInvalid && Boolean(ticketDetail.is_redeem);
 
   // Auto focus ke field cek tiket saat di mode scanner
   useEffect(() => {
@@ -117,14 +122,35 @@ export default function KioskPage() {
     }
   };
 
-  // Ganti isi fungsi ini dengan fetch API backend Anda, lalu set `is_redeem` dari response API
+  // Ganti isi fungsi ini dengan fetch API backend Anda
+  // Jika API merespons 404 / data kosong, kembalikan { code, is_valid: false, is_redeem: false }
   const fetchTicketByCode = async (code: string): Promise<TicketDetail> => {
-    const simulatedIsRedeem = code.toUpperCase().endsWith('-USED');
+    const upperCode = code.toUpperCase();
+    const simulatedIsInvalid =
+      upperCode.endsWith('-INVALID') ||
+      upperCode.endsWith('-404') ||
+      upperCode === 'SALAH';
+    const simulatedIsRedeem = !simulatedIsInvalid && upperCode.endsWith('-USED');
+
+    if (simulatedIsInvalid) {
+      return {
+        code,
+        is_valid: false,
+        is_redeem: false,
+      };
+    }
 
     return {
       ...DEFAULT_TICKET_DATA,
       code,
+      is_valid: true,
       is_redeem: simulatedIsRedeem,
+      redeemedAt: simulatedIsRedeem
+        ? `${DEFAULT_TICKET_DATA.visitDateRaw} ${currentTime || '10:04:06'} WIB`
+        : undefined,
+      paymentNote: simulatedIsRedeem
+        ? '*Total Pembayaran: Rp 85.000,00 (Tiket sudah diredeem / dicetak)'
+        : '*Total Pembayaran: Rp 85.000,00 (1 Tiket belum dicetak)',
     };
   };
 
@@ -140,18 +166,29 @@ export default function KioskPage() {
 
     try {
       const data = await fetchTicketByCode(finalCode);
-      const redeemed = Boolean(data.is_redeem);
+      const invalid = data.is_valid === false;
+      const redeemed = !invalid && Boolean(data.is_redeem);
 
       setTimeout(() => {
-        setTicketDetail({ ...data, is_redeem: redeemed });
+        setTicketDetail({ ...data, is_valid: !invalid, is_redeem: redeemed });
         setTicketCodeInput('');
         setIsProcessing(false);
         setViewMode('result');
-        playScanChime(redeemed ? 'alert' : 'success');
+        playScanChime(invalid || redeemed ? 'alert' : 'success');
       }, 650);
     } catch {
-      setIsProcessing(false);
-      playScanChime('alert');
+      // Jika API error / 404 Not Found, tampilkan state Tiket Tidak Ditemukan
+      setTimeout(() => {
+        setTicketDetail({
+          code: finalCode,
+          is_valid: false,
+          is_redeem: false,
+        });
+        setTicketCodeInput('');
+        setIsProcessing(false);
+        setViewMode('result');
+        playScanChime('alert');
+      }, 650);
     }
   };
 
@@ -159,6 +196,39 @@ export default function KioskPage() {
     setTicketCodeInput('');
     setViewMode('scanner');
     setIsProcessing(false);
+  };
+
+  // Simulasi pergantian 3 status: Belum Digunakan -> Sudah Digunakan -> Tidak Ditemukan
+  const cycleSimulatedStatus = () => {
+    if (!isInvalid && !isRedeemed) {
+      // Valid -> Sudah Digunakan
+      setTicketDetail((prev) => ({
+        ...prev,
+        is_valid: true,
+        is_redeem: true,
+        redeemedAt: `${prev.visitDateRaw || '31/10/2026'} ${currentTime || '10:04:06'} WIB`,
+        paymentNote: '*Total Pembayaran: Rp 85.000,00 (Tiket sudah diredeem / dicetak)',
+      }));
+      playScanChime('alert');
+    } else if (isRedeemed) {
+      // Sudah Digunakan -> Tidak Ditemukan / Salah
+      setTicketDetail((prev) => ({
+        ...prev,
+        code: prev.code || 'TIKET-SALAH-999',
+        is_valid: false,
+        is_redeem: false,
+      }));
+      playScanChime('alert');
+    } else {
+      // Tidak Ditemukan -> Reset ke Valid / Belum Digunakan
+      setTicketDetail((prev) => ({
+        ...DEFAULT_TICKET_DATA,
+        code: prev.code || 'SAL/26/10/031763',
+        is_valid: true,
+        is_redeem: false,
+      }));
+      playScanChime('success');
+    }
   };
 
   return (
@@ -279,7 +349,7 @@ export default function KioskPage() {
                       isDarkMode ? 'text-white' : 'text-black'
                     }`}
                   >
-                    CHECK TICKET MU
+                    CHECK TICKET
                   </span>
                 </div>
               </div>
@@ -503,13 +573,21 @@ export default function KioskPage() {
           </div>
         )}
 
-        {/* STATE 2: DETAIL VERIFIKASI TIKET */}
+        {/* STATE 2: DETAIL VERIFIKASI TIKET (VALID / SUDAH DIGUNAKAN / TIDAK DITEMUKAN) */}
         {viewMode === 'result' && (
           <div
             className={`w-full rounded-3xl shadow-2xl overflow-hidden border transition-all duration-500 ${
               isDarkMode
-                ? 'border-slate-800/90 text-slate-100 shadow-black/70'
-                : 'border-white/80 text-slate-900'
+                ? isInvalid
+                  ? 'border-amber-800/80 text-slate-100 shadow-black/70'
+                  : isRedeemed
+                    ? 'border-red-900/70 text-slate-100 shadow-black/70'
+                    : 'border-slate-800/90 text-slate-100 shadow-black/70'
+                : isInvalid
+                  ? 'border-amber-300/90 text-slate-900'
+                  : isRedeemed
+                    ? 'border-red-200/90 text-slate-900'
+                    : 'border-white/80 text-slate-900'
             }`}
           >
             <header
@@ -552,7 +630,7 @@ export default function KioskPage() {
                       isDarkMode ? 'text-white' : 'text-black'
                     }`}
                   >
-                    TIKET MU
+                    TIKET {ticketDetail.code ? `• ${ticketDetail.code}` : ''}
                   </span>
                 </div>
               </div>
@@ -580,328 +658,486 @@ export default function KioskPage() {
                 isDarkMode ? 'bg-[#070b14]/92' : 'bg-white/55'
               }`}
             >
+              {/* BANNER STATUS: HIJAU (VALID) vs MERAH (SUDAH DIGUNAKAN) vs AMBER/ORANYE (TIDAK DITEMUKAN) */}
               <section
-                className={`px-4 py-3 rounded-2xl text-white flex items-center justify-between shadow-md shrink-0 ${
-                  isRedeemed ? 'bg-red-600/90' : 'bg-[#009753]/90'
+                className={`px-4 py-3 rounded-2xl text-white flex items-center justify-between shadow-md shrink-0 transition-colors duration-300 ${
+                  isInvalid
+                    ? 'bg-gradient-to-r from-amber-600 via-orange-600 to-red-600 ring-2 ring-amber-400/50'
+                    : isRedeemed
+                      ? 'bg-gradient-to-r from-red-700 via-red-600 to-rose-600 ring-2 ring-red-400/50'
+                      : 'bg-[#009753]/95'
                 }`}
               >
                 <div className="flex items-center gap-3.5">
                   <div
                     className={`w-10 h-10 rounded-xl shadow-sm flex items-center justify-center font-black text-xl shrink-0 ${
                       isDarkMode ? 'bg-[#060a14]' : 'bg-white/95'
-                    } ${isRedeemed ? 'text-red-500' : 'text-[#009753]'}`}
+                    } ${
+                      isInvalid
+                        ? 'text-amber-600'
+                        : isRedeemed
+                          ? 'text-red-600'
+                          : 'text-[#009753]'
+                    }`}
                   >
-                    {isRedeemed ? '✕' : '✓'}
+                    {isInvalid ? '!' : isRedeemed ? '✕' : '✓'}
                   </div>
                   <div>
-                    <div className="text-[9px] uppercase font-bold tracking-wider bg-black/30 px-2 py-0.5 rounded-full w-fit mb-0.5">
-                      STATUS SCAN TIKET
+                    <div className="flex items-center gap-2 mb-0.5">
+                      <span className="text-[9px] uppercase font-bold tracking-wider bg-black/30 px-2 py-0.5 rounded-full w-fit">
+                        STATUS SCAN TIKET
+                      </span>
+                      {(isInvalid || isRedeemed) && (
+                        <span
+                          className={`text-[9px] uppercase font-extrabold tracking-wider bg-white px-2 py-0.5 rounded-full ${
+                            isInvalid ? 'text-amber-700' : 'text-red-700'
+                          }`}
+                        >
+                          {isInvalid ? 'KODE TIDAK VALID' : 'AKSES DITOLAK'}
+                        </span>
+                      )}
                     </div>
                     <h2 className="text-lg sm:text-xl font-black uppercase tracking-wide leading-none">
-                      {isRedeemed ? 'SUDAH DIGUNAKAN' : 'BELUM DIGUNAKAN'}
+                      {isInvalid
+                        ? 'TIKET TIDAK DITEMUKAN / SALAH'
+                        : isRedeemed
+                          ? 'SUDAH DIGUNAKAN'
+                          : 'BELUM DIGUNAKAN'}
                     </h2>
-                    <p className="text-xs text-emerald-100 mt-0.5">
-                      {isRedeemed
-                        ? 'Tiket sudah pernah digunakan.'
-                        : 'Tiket Masuk Wahana Aktif & Valid untuk 1 Orang'}
+                    <p
+                      className={`text-xs mt-0.5 ${
+                        isInvalid
+                          ? 'text-amber-100 font-medium'
+                          : isRedeemed
+                            ? 'text-red-100 font-medium'
+                            : 'text-emerald-100'
+                      }`}
+                    >
+                      {isInvalid
+                        ? `Kode "${ticketDetail.code || '-'}" tidak terdaftar di sistem Saloka. Periksa kembali kode atau scan ulang.`
+                        : isRedeemed
+                          ? `Tiket sudah pernah diredeem${
+                              ticketDetail.redeemedAt ? ` pada ${ticketDetail.redeemedAt}` : ''
+                            } — Tidak dapat digunakan ulang.`
+                          : 'Tiket Masuk Wahana Aktif & Valid untuk 1 Orang'}
                     </p>
                   </div>
                 </div>
               </section>
 
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 flex-1">
-                {/* KOLOM 1 */}
+              {/* KONTEN UTAMA: JIKA TIKET SALAH / TIDAK ADA vs DETAIL TIKET ADA */}
+              {isInvalid ? (
                 <div
-                  className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
+                  className={`mt-3 rounded-2xl p-5 border flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors ${
                     isDarkMode
-                      ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
-                      : 'bg-white/90 border-white/80 text-slate-900'
+                      ? 'bg-[#0c1322]/95 border-amber-800/60 text-slate-100'
+                      : 'bg-white/95 border-amber-200 text-slate-900'
                   }`}
                 >
-                  <div>
+                  <div className="flex items-start gap-4 text-left">
                     <div
-                      className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
+                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 border ${
                         isDarkMode
-                          ? 'border-slate-800 text-slate-400'
-                          : 'border-slate-200 text-slate-500'
+                          ? 'bg-amber-950/70 border-amber-700/60 text-amber-400'
+                          : 'bg-amber-50 border-amber-200 text-amber-600'
                       }`}
                     >
-                      <span>1. PEMILIK & PEMESAN TIKET</span>
+                      <SearchX className="w-6 h-6" />
                     </div>
-                    <div className="mt-2 space-y-1.5">
-                      <div>
-                        <p
-                          className={`text-[9px] font-bold uppercase ${
-                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span
+                          className={`text-xs font-black uppercase tracking-wide ${
+                            isDarkMode ? 'text-amber-400' : 'text-amber-800'
                           }`}
                         >
-                          NAMA PELANGGAN
-                        </p>
-                        <p
-                          className={`text-sm font-extrabold mt-0.5 ${
-                            isDarkMode ? 'text-white' : 'text-slate-900'
-                          }`}
-                        >
-                          {ticketDetail.customerName || '-'}
-                        </p>
-                      </div>
-                      <div>
-                        <p
-                          className={`text-[9px] font-bold uppercase ${
-                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                          }`}
-                        >
-                          NOMOR WHATSAPP
-                        </p>
-                        <p
-                          className={`text-xs font-mono font-semibold mt-0.5 ${
-                            isDarkMode ? 'text-slate-200' : 'text-slate-900'
-                          }`}
-                        >
-                          {ticketDetail.customerWhatsapp || '-'}
-                        </p>
-                      </div>
-                      <div>
-                        <p
-                          className={`text-[9px] font-bold uppercase ${
-                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                          }`}
-                        >
-                          NOMOR INVOICE
-                        </p>
-                        <p
-                          className={`text-xs font-mono font-medium mt-0.5 ${
-                            isDarkMode ? 'text-slate-200' : 'text-slate-900'
-                          }`}
-                        >
-                          {ticketDetail.invoiceNumber || '-'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    className={`mt-3 border rounded-xl p-2 flex items-center justify-between ${
-                      isDarkMode
-                        ? 'border-slate-800 bg-[#060a14]'
-                        : 'border-slate-200 bg-white'
-                    }`}
-                  >
-                    <span
-                      className={`text-[10px] font-bold uppercase ${
-                        isDarkMode ? 'text-slate-400' : 'text-slate-700'
-                      }`}
-                    >
-                      Tanggal Pemesanan
-                    </span>
-                    <span
-                      className={`text-xs font-extrabold ${
-                        isDarkMode ? 'text-white' : 'text-slate-900'
-                      }`}
-                    >
-                      {ticketDetail.orderDate || '-'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* KOLOM 2 */}
-                <div
-                  className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
-                    isDarkMode
-                      ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
-                      : 'bg-white/90 border-white/80 text-slate-900'
-                  }`}
-                >
-                  <div>
-                    <div
-                      className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
-                        isDarkMode
-                          ? 'border-slate-800 text-slate-400'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <span>2. PRODUK & JADWAL KUNJUNGAN</span>
-                    </div>
-                    <div className="mt-2 space-y-1.5">
-                      <div>
-                        <p
-                          className={`text-[9px] font-bold uppercase ${
-                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                          }`}
-                        >
-                          NAMA PRODUK
-                        </p>
-                        <p
-                          className={`text-xs sm:text-sm font-extrabold mt-0.5 leading-snug ${
-                            isDarkMode ? 'text-white' : 'text-slate-900'
-                          }`}
-                        >
-                          {ticketDetail.productName || '-'}
-                        </p>
-                        <p
-                          className={`text-xs mt-0.5 ${
-                            isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                          }`}
-                        >
-                          {ticketDetail.productVariant || '-'}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3">
-                    <p
-                      className={`text-[9px] font-bold uppercase mb-1 ${
-                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                      }`}
-                    >
-                      TANGGAL KEDATANGAN / JATUH TEMPO
-                    </p>
-                    <div
-                      className={`border rounded-xl p-2.5 flex items-center justify-between ${
-                        isDarkMode
-                          ? 'border-emerald-700/50 bg-emerald-950/60'
-                          : 'border-emerald-200 bg-emerald-50/95'
-                      }`}
-                    >
-                      <div>
-                        <p
-                          className={`text-xs sm:text-sm font-extrabold ${
-                            isDarkMode ? 'text-emerald-300' : 'text-emerald-950'
-                          }`}
-                        >
-                          {ticketDetail.visitDateLabel || '-'}
-                        </p>
-                        <p
-                          className={`text-[11px] font-mono ${
-                            isDarkMode ? 'text-emerald-400' : 'text-emerald-800'
-                          }`}
-                        >
-                          {ticketDetail.visitDateRaw || '-'}
-                        </p>
-                      </div>
-                      <span
-                        className={`px-2.5 py-0.5 rounded-md text-white font-extrabold text-[10px] ${
-                          isRedeemed ? 'bg-red-600' : 'bg-emerald-600'
-                        }`}
-                      >
-                        {isRedeemed ? 'TERPAKAI' : 'VALID'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* KOLOM 3 */}
-                <div
-                  className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
-                    isDarkMode
-                      ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
-                      : 'bg-white/90 border-white/80 text-slate-900'
-                  }`}
-                >
-                  <div>
-                    <div
-                      className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
-                        isDarkMode
-                          ? 'border-slate-800 text-slate-400'
-                          : 'border-slate-200 text-slate-500'
-                      }`}
-                    >
-                      <span>3. KODE BOOKING & RINCIAN</span>
-                    </div>
-                    <div className="mt-2 space-y-2">
-                      <div>
-                        <p
-                          className={`text-[9px] font-bold uppercase ${
-                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                          }`}
-                        >
-                          KODE BOOKING KIOSK
-                        </p>
-                        <p
-                          className={`text-xs sm:text-sm font-mono font-extrabold mt-0.5 ${
-                            isDarkMode ? 'text-white' : 'text-slate-900'
-                          }`}
-                        >
-                          {ticketDetail.bookingCode || '-'}
-                        </p>
-                      </div>
-                      <div
-                        className={`flex items-center justify-between text-xs pt-1.5 border-t ${
-                          isDarkMode
-                            ? 'border-slate-800 text-slate-300'
-                            : 'border-slate-200 text-slate-700'
-                        }`}
-                      >
-                        <span className="font-medium">
-                          SALESPERSON: {ticketDetail.salesperson || 'KIOSK'}
+                          Data Reservasi Tidak Ditemukan
                         </span>
                         <span
-                          className={`font-bold ${
-                            isDarkMode ? 'text-slate-100' : 'text-slate-900'
+                          className={`font-mono text-xs font-bold px-2.5 py-0.5 rounded-md border ${
+                            isDarkMode
+                              ? 'bg-[#060a14] border-slate-700 text-amber-300'
+                              : 'bg-slate-100 border-slate-200 text-slate-800'
                           }`}
                         >
-                          Diskon:{' '}
-                          <strong
-                            className={
-                              isDarkMode ? 'text-emerald-400' : 'text-emerald-700'
-                            }
-                          >
-                            {ticketDetail.discountText || '0%'}
-                          </strong>
+                          Input: {ticketDetail.code || '-'}
                         </span>
                       </div>
-                    </div>
-                  </div>
-                  <div
-                    className={`mt-3 pt-1.5 border-t ${
-                      isDarkMode ? 'border-slate-800' : 'border-slate-200'
-                    }`}
-                  >
-                    <div className="flex justify-between items-baseline">
-                      <span
-                        className={`text-[9px] font-bold uppercase ${
+                      <p
+                        className={`text-xs leading-relaxed ${
+                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        Sistem tidak menemukan kecocokan nomor booking maupun QR Code pada database tiket Saloka Theme Park.
+                      </p>
+                      <ul
+                        className={`text-[11px] space-y-1 pt-1 ${
                           isDarkMode ? 'text-slate-400' : 'text-slate-600'
                         }`}
                       >
-                        HARGA PER TIKET
-                      </span>
-                      <span
-                        className={`text-[10px] ${
-                          isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                        }`}
-                      >
-                        Jumlah: {ticketDetail.quantityText || '1 Tiket'}
-                      </span>
+                        <li className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <span>Pastikan QR Code / Barcode yang discan adalah E-Tiket resmi Saloka (bukan bukti transfer bank).</span>
+                        </li>
+                        <li className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <span>Jika mengetik manual, periksa kembali huruf kapital, angka, atau tanda garis miring (/).</span>
+                        </li>
+                        <li className="flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                          <span>Silakan klik tombol <strong>Scan Ulang Tiket</strong> atau hubungi petugas loket informasi terdekat.</span>
+                        </li>
+                      </ul>
                     </div>
-                    <p
-                      className={`text-base font-black mt-0.5 ${
-                        isDarkMode ? 'text-white' : 'text-slate-900'
-                      }`}
-                    >
-                      {ticketDetail.pricePerTicket || 'Rp 0'}
-                    </p>
-                    <p
-                      className={`text-[9.5px] italic mt-0.5 ${
-                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                      }`}
-                    >
-                      {ticketDetail.paymentNote || ''}
-                    </p>
                   </div>
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-3 flex-1">
+                  {/* KOLOM 1 */}
+                  <div
+                    className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
+                      isDarkMode
+                        ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
+                        : 'bg-white/90 border-white/80 text-slate-900'
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
+                          isDarkMode
+                            ? 'border-slate-800 text-slate-400'
+                            : 'border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        <span>1. PEMILIK & PEMESAN TIKET</span>
+                      </div>
+                      <div className="mt-2 space-y-1.5">
+                        <div>
+                          <p
+                            className={`text-[9px] font-bold uppercase ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
+                            NAMA PELANGGAN
+                          </p>
+                          <p
+                            className={`text-sm font-extrabold mt-0.5 ${
+                              isDarkMode ? 'text-white' : 'text-slate-900'
+                            }`}
+                          >
+                            {ticketDetail.customerName || '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p
+                            className={`text-[9px] font-bold uppercase ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
+                            NOMOR WHATSAPP
+                          </p>
+                          <p
+                            className={`text-xs font-mono font-semibold mt-0.5 ${
+                              isDarkMode ? 'text-slate-200' : 'text-slate-900'
+                            }`}
+                          >
+                            {ticketDetail.customerWhatsapp || '-'}
+                          </p>
+                        </div>
+                        <div>
+                          <p
+                            className={`text-[9px] font-bold uppercase ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
+                            NOMOR INVOICE
+                          </p>
+                          <p
+                            className={`text-xs font-mono font-medium mt-0.5 ${
+                              isDarkMode ? 'text-slate-200' : 'text-slate-900'
+                            }`}
+                          >
+                            {ticketDetail.invoiceNumber || '-'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-3 border rounded-xl p-2 flex items-center justify-between ${
+                        isDarkMode
+                          ? 'border-slate-800 bg-[#060a14]'
+                          : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <span
+                        className={`text-[10px] font-bold uppercase ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-700'
+                        }`}
+                      >
+                        Tanggal Pemesanan
+                      </span>
+                      <span
+                        className={`text-xs font-extrabold ${
+                          isDarkMode ? 'text-white' : 'text-slate-900'
+                        }`}
+                      >
+                        {ticketDetail.orderDate || '-'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* KOLOM 2 */}
+                  <div
+                    className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
+                      isDarkMode
+                        ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
+                        : 'bg-white/90 border-white/80 text-slate-900'
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
+                          isDarkMode
+                            ? 'border-slate-800 text-slate-400'
+                            : 'border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        <span>2. PRODUK & JADWAL KUNJUNGAN</span>
+                      </div>
+                      <div className="mt-2 space-y-1.5">
+                        <div>
+                          <p
+                            className={`text-[9px] font-bold uppercase ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
+                            NAMA PRODUK
+                          </p>
+                          <p
+                            className={`text-xs sm:text-sm font-extrabold mt-0.5 leading-snug ${
+                              isDarkMode ? 'text-white' : 'text-slate-900'
+                            }`}
+                          >
+                            {ticketDetail.productName || '-'}
+                          </p>
+                          <p
+                            className={`text-xs mt-0.5 ${
+                              isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                            }`}
+                          >
+                            {ticketDetail.productVariant || '-'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3">
+                      <p
+                        className={`text-[9px] font-bold uppercase mb-1 ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      >
+                        {isRedeemed
+                          ? 'STATUS & WAKTU PENGGUNAAN'
+                          : 'TANGGAL KEDATANGAN / JATUH TEMPO'}
+                      </p>
+                      <div
+                        className={`border rounded-xl p-2.5 flex items-center justify-between transition-colors ${
+                          isRedeemed
+                            ? isDarkMode
+                              ? 'border-red-800/70 bg-red-950/60'
+                              : 'border-red-200 bg-red-50/95'
+                            : isDarkMode
+                              ? 'border-emerald-700/50 bg-emerald-950/60'
+                              : 'border-emerald-200 bg-emerald-50/95'
+                        }`}
+                      >
+                        <div>
+                          <p
+                            className={`text-xs sm:text-sm font-extrabold ${
+                              isRedeemed
+                                ? isDarkMode
+                                  ? 'text-red-300'
+                                  : 'text-red-950'
+                                : isDarkMode
+                                  ? 'text-emerald-300'
+                                  : 'text-emerald-950'
+                            }`}
+                          >
+                            {ticketDetail.visitDateLabel || '-'}
+                          </p>
+                          <p
+                            className={`text-[11px] font-mono ${
+                              isRedeemed
+                                ? isDarkMode
+                                  ? 'text-red-400'
+                                  : 'text-red-800'
+                                : isDarkMode
+                                  ? 'text-emerald-400'
+                                  : 'text-emerald-800'
+                            }`}
+                          >
+                            {isRedeemed && ticketDetail.redeemedAt
+                              ? `Scan: ${ticketDetail.redeemedAt}`
+                              : ticketDetail.visitDateRaw || '-'}
+                          </p>
+                        </div>
+                        <span
+                          className={`px-2.5 py-0.5 rounded-md text-white font-extrabold text-[10px] shrink-0 ${
+                            isRedeemed ? 'bg-red-600' : 'bg-emerald-600'
+                          }`}
+                        >
+                          {isRedeemed ? 'TERPAKAI' : 'VALID'}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* KOLOM 3 */}
+                  <div
+                    className={`rounded-2xl p-3.5 border flex flex-col justify-between text-left transition-colors ${
+                      isDarkMode
+                        ? 'bg-[#0c1322]/95 border-slate-800 text-slate-100'
+                        : 'bg-white/90 border-white/80 text-slate-900'
+                    }`}
+                  >
+                    <div>
+                      <div
+                        className={`flex justify-between items-center text-[10px] font-bold uppercase pb-1.5 border-b ${
+                          isDarkMode
+                            ? 'border-slate-800 text-slate-400'
+                            : 'border-slate-200 text-slate-500'
+                        }`}
+                      >
+                        <span>3. KODE BOOKING & RINCIAN</span>
+                      </div>
+                      <div className="mt-2 space-y-2">
+                        <div>
+                          <p
+                            className={`text-[9px] font-bold uppercase ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
+                            KODE BOOKING KIOSK
+                          </p>
+                          <p
+                            className={`text-xs sm:text-sm font-mono font-extrabold mt-0.5 ${
+                              isDarkMode ? 'text-white' : 'text-slate-900'
+                            }`}
+                          >
+                            {ticketDetail.bookingCode || '-'}
+                          </p>
+                        </div>
+                        <div
+                          className={`flex items-center justify-between text-xs pt-1.5 border-t ${
+                            isDarkMode
+                              ? 'border-slate-800 text-slate-300'
+                              : 'border-slate-200 text-slate-700'
+                          }`}
+                        >
+                          <span className="font-medium">
+                            SALESPERSON: {ticketDetail.salesperson || 'KIOSK'}
+                          </span>
+                          <span
+                            className={`font-bold ${
+                              isDarkMode ? 'text-slate-100' : 'text-slate-900'
+                            }`}
+                          >
+                            Diskon:{' '}
+                            <strong
+                              className={
+                                isDarkMode ? 'text-emerald-400' : 'text-emerald-700'
+                              }
+                            >
+                              {ticketDetail.discountText || '0%'}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                    <div
+                      className={`mt-3 pt-1.5 border-t ${
+                        isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                      }`}
+                    >
+                      <div className="flex justify-between items-baseline">
+                        <span
+                          className={`text-[9px] font-bold uppercase ${
+                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                          }`}
+                        >
+                          HARGA PER TIKET
+                        </span>
+                        <span
+                          className={`text-[10px] ${
+                            isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                          }`}
+                        >
+                          Jumlah: {ticketDetail.quantityText || '1 Tiket'}
+                        </span>
+                      </div>
+                      <p
+                        className={`text-base font-black mt-0.5 ${
+                          isDarkMode ? 'text-white' : 'text-slate-900'
+                        }`}
+                      >
+                        {ticketDetail.pricePerTicket || 'Rp 0'}
+                      </p>
+                      <p
+                        className={`text-[9.5px] italic mt-0.5 ${
+                          isRedeemed
+                            ? isDarkMode
+                              ? 'text-red-400'
+                              : 'text-red-600'
+                            : isDarkMode
+                              ? 'text-slate-400'
+                              : 'text-slate-600'
+                        }`}
+                      >
+                        {ticketDetail.paymentNote || ''}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Action Buttons Row */}
               <div
-                className={`mt-3 pt-2.5 border-t flex items-center justify-end shrink-0 ${
+                className={`mt-3 pt-2.5 border-t flex items-center justify-between shrink-0 ${
                   isDarkMode ? 'border-slate-800' : 'border-slate-200/70'
                 }`}
               >
                 <button
                   type="button"
-                  onClick={resetScannerView}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm cursor-pointer flex items-center justify-center"
+                  onClick={cycleSimulatedStatus}
+                  className={`px-4 py-2 rounded-xl font-bold text-xs shadow-sm cursor-pointer transition-colors ${
+                    isInvalid
+                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                      : isRedeemed
+                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                        : 'bg-rose-600 hover:bg-rose-700 text-white'
+                  }`}
                 >
-                  <span>Selesai / Scan Tiket Berikutnya</span>
+                  {isInvalid
+                    ? 'Simulasi: Ubah ke Valid'
+                    : isRedeemed
+                      ? 'Simulasi: Ubah ke Tiket Salah'
+                      : 'Simulasi: Ubah ke Sudah Digunakan'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={resetScannerView}
+                  className={`px-5 py-2 rounded-xl text-white font-bold text-xs shadow-sm cursor-pointer flex items-center justify-center transition-colors ${
+                    isInvalid
+                      ? 'bg-amber-600 hover:bg-amber-700'
+                      : isRedeemed
+                        ? 'bg-slate-700 hover:bg-slate-800'
+                        : 'bg-emerald-600 hover:bg-emerald-700'
+                  }`}
+                >
+                  <span>
+                    {isInvalid ? 'Scan Ulang Tiket' : 'Selesai / Scan Tiket Berikutnya'}
+                  </span>
                 </button>
               </div>
             </div>
@@ -937,10 +1173,24 @@ export default function KioskPage() {
             </p>
             <p
               className={`text-[10px] font-medium ${
-                isDarkMode ? 'text-emerald-400' : 'text-emerald-700'
+                viewMode === 'result' && isInvalid
+                  ? isDarkMode
+                    ? 'text-amber-400'
+                    : 'text-amber-700'
+                  : viewMode === 'result' && isRedeemed
+                    ? isDarkMode
+                      ? 'text-red-400'
+                      : 'text-red-600'
+                    : isDarkMode
+                      ? 'text-emerald-400'
+                      : 'text-emerald-700'
               }`}
             >
-              Silakan melangkah maju melewati gate turnstile setelah lampu indikator berwarna hijau.
+              {viewMode === 'result' && isInvalid
+                ? 'Kode tiket tidak dikenali. Pastikan QR Code berasal dari E-Tiket resmi Saloka.'
+                : viewMode === 'result' && isRedeemed
+                  ? 'Tiket telah digunakan. Silakan hubungi petugas loket jika memerlukan bantuan.'
+                  : 'Silakan melangkah maju melewati gate turnstile setelah lampu indikator berwarna hijau.'}
             </p>
           </div>
         </div>
