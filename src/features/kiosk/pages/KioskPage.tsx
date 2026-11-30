@@ -316,7 +316,7 @@ export default function KioskPage() {
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
           <span className="font-bold tracking-wider uppercase text-[11px]">
-            LOKASCAN | Saloka Park Tuntang, Semarang
+            LOKASCAN | Saloka Theme Park,Tuntang Kabupaten Semarang
           </span>
         </div>
         <div className="flex items-center gap-2.5">
