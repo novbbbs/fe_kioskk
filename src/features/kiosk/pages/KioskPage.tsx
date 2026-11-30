@@ -26,7 +26,6 @@ const DEFAULT_TICKET_DATA: TicketDetail = {
   code: '',
   is_valid: true,
   is_redeem: false,
-  redeemedAt: '31/10/2026 09:42:15 WIB',
   customerName: 'Fafa',
   customerWhatsapp: '088806650914',
   invoiceNumber: 'SAL/5008/10/IGS26/SALE',
@@ -41,6 +40,91 @@ const DEFAULT_TICKET_DATA: TicketDetail = {
   pricePerTicket: 'Rp 85.000,00',
   quantityText: '1 Tiket',
   paymentNote: '*Total Pembayaran: Rp 85.000,00 (1 Tiket belum dicetak)',
+};
+
+// Database kode tiket terdaftar (jika kode tidak ada di sini, otomatis dianggap Salah / Tidak Ditemukan)
+const MOCK_TICKET_DATABASE: Record<string, TicketDetail> = {
+  // 1. KODE TIKET BELUM DIGUNAKAN (VALID)
+  'SAL/26/10/031763': {
+    ...DEFAULT_TICKET_DATA,
+    code: 'SAL/26/10/031763',
+    is_valid: true,
+    is_redeem: false,
+    customerName: 'Fafa',
+    customerWhatsapp: '088806650914',
+    invoiceNumber: 'SAL/5008/10/IGS26/SALE',
+    orderDate: '28/10/2026',
+    productName: 'Saloka Web Saloka At Night Weekend',
+    productVariant: 'Reguler At Night – Weekend',
+    visitDateLabel: '31 Oktober 2026',
+    visitDateRaw: '31/10/2026',
+    bookingCode: '202610312156474',
+    discountText: '0%',
+    pricePerTicket: 'Rp 85.000,00',
+    quantityText: '1 Tiket',
+    paymentNote: '*Total Pembayaran: Rp 85.000,00 (1 Tiket belum dicetak)',
+  },
+  '202610312156474': {
+    ...DEFAULT_TICKET_DATA,
+    code: '202610312156474',
+    is_valid: true,
+    is_redeem: false,
+    customerName: 'Fafa',
+    customerWhatsapp: '088806650914',
+    invoiceNumber: 'SAL/5008/10/IGS26/SALE',
+    orderDate: '28/10/2026',
+    productName: 'Saloka Web Saloka At Night Weekend',
+    productVariant: 'Reguler At Night – Weekend',
+    visitDateLabel: '31 Oktober 2026',
+    visitDateRaw: '31/10/2026',
+    bookingCode: '202610312156474',
+    discountText: '0%',
+    pricePerTicket: 'Rp 85.000,00',
+    quantityText: '1 Tiket',
+    paymentNote: '*Total Pembayaran: Rp 85.000,00 (1 Tiket belum dicetak)',
+  },
+
+  // 2. KODE TIKET SUDAH DIGUNAKAN (TERPAKAI)
+  'SAL/26/10/031764': {
+    ...DEFAULT_TICKET_DATA,
+    code: 'SAL/26/10/031764',
+    is_valid: true,
+    is_redeem: true,
+    redeemedAt: '31/10/2026 09:42:15 WIB',
+    customerName: 'Raka Pratama',
+    customerWhatsapp: '085640764064',
+    invoiceNumber: 'SAL/5009/10/IGS26/SALE',
+    orderDate: '29/10/2026',
+    productName: 'Saloka Web Terusan Weekend',
+    productVariant: 'Terusan Reguler – Weekend',
+    visitDateLabel: '31 Oktober 2026',
+    visitDateRaw: '31/10/2026',
+    bookingCode: '202610312156475',
+    discountText: '10%',
+    pricePerTicket: 'Rp 135.000,00',
+    quantityText: '1 Tiket',
+    paymentNote: '*Total Pembayaran: Rp 135.000,00 (Tiket sudah diredeem / dicetak)',
+  },
+  '202610312156475': {
+    ...DEFAULT_TICKET_DATA,
+    code: '202610312156475',
+    is_valid: true,
+    is_redeem: true,
+    redeemedAt: '31/10/2026 09:42:15 WIB',
+    customerName: 'Raka Pratama',
+    customerWhatsapp: '085640764064',
+    invoiceNumber: 'SAL/5009/10/IGS26/SALE',
+    orderDate: '29/10/2026',
+    productName: 'Saloka Web Terusan Weekend',
+    productVariant: 'Terusan Reguler – Weekend',
+    visitDateLabel: '31 Oktober 2026',
+    visitDateRaw: '31/10/2026',
+    bookingCode: '202610312156475',
+    discountText: '10%',
+    pricePerTicket: 'Rp 135.000,00',
+    quantityText: '1 Tiket',
+    paymentNote: '*Total Pembayaran: Rp 135.000,00 (Tiket sudah diredeem / dicetak)',
+  },
 };
 
 export default function KioskPage() {
@@ -122,35 +206,24 @@ export default function KioskPage() {
     }
   };
 
-  // Ganti isi fungsi ini dengan fetch API backend Anda
-  // Jika API merespons 404 / data kosong, kembalikan { code, is_valid: false, is_redeem: false }
+  // Cek kode tiket berdasarkan database / API backend
   const fetchTicketByCode = async (code: string): Promise<TicketDetail> => {
-    const upperCode = code.toUpperCase();
-    const simulatedIsInvalid =
-      upperCode.endsWith('-INVALID') ||
-      upperCode.endsWith('-404') ||
-      upperCode === 'SALAH';
-    const simulatedIsRedeem = !simulatedIsInvalid && upperCode.endsWith('-USED');
+    const normalizedCode = code.trim().toUpperCase();
+    const matchedTicket = MOCK_TICKET_DATABASE[normalizedCode];
 
-    if (simulatedIsInvalid) {
+    if (!matchedTicket) {
       return {
-        code,
+        code: normalizedCode,
         is_valid: false,
         is_redeem: false,
       };
     }
 
     return {
-      ...DEFAULT_TICKET_DATA,
-      code,
+      ...matchedTicket,
+      code: normalizedCode,
       is_valid: true,
-      is_redeem: simulatedIsRedeem,
-      redeemedAt: simulatedIsRedeem
-        ? `${DEFAULT_TICKET_DATA.visitDateRaw} ${currentTime || '10:04:06'} WIB`
-        : undefined,
-      paymentNote: simulatedIsRedeem
-        ? '*Total Pembayaran: Rp 85.000,00 (Tiket sudah diredeem / dicetak)'
-        : '*Total Pembayaran: Rp 85.000,00 (1 Tiket belum dicetak)',
+      is_redeem: Boolean(matchedTicket.is_redeem),
     };
   };
 
@@ -177,10 +250,9 @@ export default function KioskPage() {
         playScanChime(invalid || redeemed ? 'alert' : 'success');
       }, 650);
     } catch {
-      // Jika API error / 404 Not Found, tampilkan state Tiket Tidak Ditemukan
       setTimeout(() => {
         setTicketDetail({
-          code: finalCode,
+          code: finalCode.toUpperCase(),
           is_valid: false,
           is_redeem: false,
         });
@@ -196,39 +268,6 @@ export default function KioskPage() {
     setTicketCodeInput('');
     setViewMode('scanner');
     setIsProcessing(false);
-  };
-
-  // Simulasi pergantian 3 status: Belum Digunakan -> Sudah Digunakan -> Tidak Ditemukan
-  const cycleSimulatedStatus = () => {
-    if (!isInvalid && !isRedeemed) {
-      // Valid -> Sudah Digunakan
-      setTicketDetail((prev) => ({
-        ...prev,
-        is_valid: true,
-        is_redeem: true,
-        redeemedAt: `${prev.visitDateRaw || '31/10/2026'} ${currentTime || '10:04:06'} WIB`,
-        paymentNote: '*Total Pembayaran: Rp 85.000,00 (Tiket sudah diredeem / dicetak)',
-      }));
-      playScanChime('alert');
-    } else if (isRedeemed) {
-      // Sudah Digunakan -> Tidak Ditemukan / Salah
-      setTicketDetail((prev) => ({
-        ...prev,
-        code: prev.code || 'TIKET-SALAH-999',
-        is_valid: false,
-        is_redeem: false,
-      }));
-      playScanChime('alert');
-    } else {
-      // Tidak Ditemukan -> Reset ke Valid / Belum Digunakan
-      setTicketDetail((prev) => ({
-        ...DEFAULT_TICKET_DATA,
-        code: prev.code || 'SAL/26/10/031763',
-        is_valid: true,
-        is_redeem: false,
-      }));
-      playScanChime('success');
-    }
   };
 
   return (
@@ -512,7 +551,7 @@ export default function KioskPage() {
                           isDarkMode ? 'text-emerald-300' : 'text-emerald-950'
                         }`}
                       >
-                        1. Siapkan Tiket
+1. Siapkan Tiket
                       </p>
                       <p
                         className={`text-[10.5px] leading-snug mt-0.5 ${
@@ -534,7 +573,7 @@ export default function KioskPage() {
                           isDarkMode ? 'text-emerald-300' : 'text-emerald-950'
                         }`}
                       >
-                        2. Dekatkan Kode
+2. Dekatkan Kode
                       </p>
                       <p
                         className={`text-[10.5px] leading-snug mt-0.5 ${
@@ -556,7 +595,7 @@ export default function KioskPage() {
                           isDarkMode ? 'text-emerald-300' : 'text-emerald-950'
                         }`}
                       >
-                        3. Lihat Hasil
+3. Lihat Hasil
                       </p>
                       <p
                         className={`text-[10.5px] leading-snug mt-0.5 ${
@@ -668,7 +707,7 @@ export default function KioskPage() {
                       : 'bg-[#009753]/95'
                 }`}
               >
-                <div className="flex items-center gap-3.5">
+                <div className="flex items-center gap-3.5 text-left w-full">
                   <div
                     className={`w-10 h-10 rounded-xl shadow-sm flex items-center justify-center font-black text-xl shrink-0 ${
                       isDarkMode ? 'bg-[#060a14]' : 'bg-white/95'
@@ -682,22 +721,11 @@ export default function KioskPage() {
                   >
                     {isInvalid ? '!' : isRedeemed ? '✕' : '✓'}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2 mb-0.5">
-                      <span className="text-[9px] uppercase font-bold tracking-wider bg-black/30 px-2 py-0.5 rounded-full w-fit">
-                        STATUS SCAN TIKET
-                      </span>
-                      {(isInvalid || isRedeemed) && (
-                        <span
-                          className={`text-[9px] uppercase font-extrabold tracking-wider bg-white px-2 py-0.5 rounded-full ${
-                            isInvalid ? 'text-amber-700' : 'text-red-700'
-                          }`}
-                        >
-                          {isInvalid ? 'KODE TIDAK VALID' : 'AKSES DITOLAK'}
-                        </span>
-                      )}
-                    </div>
-                    <h2 className="text-lg sm:text-xl font-black uppercase tracking-wide leading-none">
+                  <div className="flex flex-col items-start text-left flex-1">
+                    <span className="text-[9px] uppercase font-bold tracking-wider bg-black/30 px-2 py-0.5 rounded-full w-fit mb-1">
+                      STATUS SCAN TIKET
+                    </span>
+                    <h2 className="text-lg sm:text-xl font-black uppercase tracking-wide leading-none text-left">
                       {isInvalid
                         ? 'TIKET TIDAK DITEMUKAN / SALAH'
                         : isRedeemed
@@ -705,7 +733,7 @@ export default function KioskPage() {
                           : 'BELUM DIGUNAKAN'}
                     </h2>
                     <p
-                      className={`text-xs mt-0.5 ${
+                      className={`text-xs mt-1 text-left ${
                         isInvalid
                           ? 'text-amber-100 font-medium'
                           : isRedeemed
@@ -1100,30 +1128,12 @@ export default function KioskPage() {
                 </div>
               )}
 
-              {/* Action Buttons Row */}
+              {/* Action Button Row */}
               <div
-                className={`mt-3 pt-2.5 border-t flex items-center justify-between shrink-0 ${
+                className={`mt-3 pt-2.5 border-t flex items-center justify-end shrink-0 ${
                   isDarkMode ? 'border-slate-800' : 'border-slate-200/70'
                 }`}
               >
-                <button
-                  type="button"
-                  onClick={cycleSimulatedStatus}
-                  className={`px-4 py-2 rounded-xl font-bold text-xs shadow-sm cursor-pointer transition-colors ${
-                    isInvalid
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                      : isRedeemed
-                        ? 'bg-amber-600 hover:bg-amber-700 text-white'
-                        : 'bg-rose-600 hover:bg-rose-700 text-white'
-                  }`}
-                >
-                  {isInvalid
-                    ? 'Simulasi: Ubah ke Valid'
-                    : isRedeemed
-                      ? 'Simulasi: Ubah ke Tiket Salah'
-                      : 'Simulasi: Ubah ke Sudah Digunakan'}
-                </button>
-
                 <button
                   type="button"
                   onClick={resetScannerView}
